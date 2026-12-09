@@ -5,7 +5,10 @@
 :root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#14121c;--pn:#1e1b2b;--ln:#322d47;--tx:#f1eefc;--mu:#a29db8;--pt:#8b5cf6;--bt:#facc15}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,sans-serif;display:grid;grid-template-columns:1fr 400px;min-height:100vh}
+body.aside-collapsed{grid-template-columns:1fr}
+body.aside-collapsed aside{display:none}
 @media(max-width:920px){body{grid-template-columns:1fr}}
+#tglSide{position:fixed;top:12px;right:12px;z-index:8;font-weight:700;padding:7px 12px;box-shadow:0 3px 10px #0008}
 main{display:flex;flex-direction:column;align-items:center;padding:18px 12px;gap:14px}
 h1{margin:0;font:900 clamp(26px,5vw,52px)/1 Impact,'Arial Black',sans-serif;letter-spacing:.08em;text-align:center;text-shadow:0 3px 0 #000,0 0 18px var(--pt)}
 h1 span{outline:none;cursor:text;border-bottom:1px dashed transparent}h1 span:hover,h1 span:focus{border-color:var(--mu)}
@@ -15,8 +18,8 @@ h1 span{outline:none;cursor:text;border-bottom:1px dashed transparent}h1 span:ho
 #hub{position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:5px solid #fff;background:#000 center/cover;box-shadow:0 0 0 5px #000,0 4px 14px #000;display:grid;place-items:center;font-size:40px}
 #spin{font:900 24px Impact,'Arial Black',sans-serif;letter-spacing:.12em;padding:14px 56px;border:0;border-radius:12px;background:var(--bt);color:#1a1300;cursor:pointer;box-shadow:0 5px 0 #8a6d00}
 #spin:active{transform:translateY(3px);box-shadow:0 2px 0 #8a6d00}#spin:disabled{opacity:.55;cursor:wait}
-aside{background:var(--pn);border-left:1px solid var(--ln);padding:14px;overflow-y:auto;max-height:100vh;position:sticky;top:0}
-@media(max-width:920px){aside{max-height:none;position:static}}
+aside{background:var(--pn);border-left:1px solid var(--ln);padding:14px;padding-top:48px;overflow-y:auto;max-height:100vh;position:sticky;top:0}
+@media(max-width:920px){aside{max-height:none;position:static;padding-top:14px}}
 h3{margin:18px 0 8px;font-size:15px}h3:first-child{margin-top:0}
 label{display:flex;align-items:center;gap:8px;margin:5px 0;color:var(--mu)}label>*:last-child{margin-left:auto}
 input,select,button{font:inherit;color:var(--tx);background:#2a2640;border:1px solid var(--ln);border-radius:7px;padding:5px 8px}
@@ -37,12 +40,13 @@ button{cursor:pointer}button:hover{border-color:var(--pt)}
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#000d;padding:8px 16px;border-radius:20px;display:none;z-index:12}
 @media(prefers-reduced-motion:reduce){#modal>div{animation:none}}
 body.obs{display:flex;padding:2vmin;background:transparent;height:100vh}
-body.obs main,body.obs aside,body.obs #modal,body.obs #toast{display:none}
+body.obs main,body.obs aside,body.obs #tglSide,body.obs #modal,body.obs #toast{display:none}
 #o{display:none;align-items:center;gap:.4em;padding:.35em .8em .35em .35em;border:.1em solid;border-radius:3em;background:#000a;font-family:Impact,'Arial Black',system-ui,sans-serif}
 #o.v{flex-direction:column;padding:.6em 1em;border-radius:1em;text-align:center}#o.in{animation:pop .6s cubic-bezier(.2,1.4,.4,1)}
 #oi{width:2.8em;height:2.8em;border-radius:50%;border:.1em solid #fff;background-size:cover;background-position:center;display:grid;place-items:center;flex:none}
 #ot{font-size:1.7em;letter-spacing:.04em;color:#fff;-webkit-text-stroke:.07em #000;paint-order:stroke fill;text-shadow:0 .05em .15em #000;text-align:left}
 </style></head><body>
+<button id="tglSide" data-a="aside" title="Plegar o desplegar barra lateral">✕ Panel</button>
 <main>
  <h1><span id="e1" contenteditable></span> <span id="tt" contenteditable></span> <span id="e2" contenteditable></span></h1>
  <div id="wrap"><div id="ptr"></div><canvas id="w"></canvas><div id="hub">★</div></div>
@@ -90,7 +94,7 @@ const K='roko_v1',$=s=>document.querySelector(s),TAU=Math.PI*2,mod=(a,n)=>((a%n)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const lum=c=>{const n=parseInt((c||'#111111').slice(1),16);return .299*(n>>16)+.587*((n>>8)&255)+.114*(n&255)};
 const randCh=()=>'roko-'+Math.random().toString(36).slice(2,10)+'-'+Math.random().toString(36).slice(2,6);
-const D=()=>({title:'ROKO RULETA',e1:'🎰',e2:'🎰',hub:'',ptr:'#8b5cf6',bg:'#14121c',btn:'#facc15',mode:'prop',hide:false,mute:false,
+const D=()=>({title:'ROKO RULETA',e1:'🎰',e2:'🎰',hub:'',ptr:'#8b5cf6',bg:'#14121c',btn:'#facc15',mode:'prop',hide:false,mute:false,asideCollapsed:false,
  segs:[['VALORANT','#ff5a5f'],['Rocket L','#1e3a8a'],['HANDICAP','#f59e0b','♿'],['RESET','#111111','💀'],['LoL','#a78bfa'],['Clash Royale','#14b8a6'],['CS:GO','#92400e'],['PREMIO 0/5','#16a34a','💵']].map(([t,c,i],n)=>({id:n+1,t,c,ico:i||'',img:'',w:12.5,on:true})),
  hist:[],last:null,prev:null,obs:{show:true,src:'last',lay:'h',size:100,px:'center',py:'center',bg:'transparent',ch:randCh()}});
 let S;try{S={...D(),...JSON.parse(localStorage[K])}}catch(e){S=D()}
@@ -182,8 +186,9 @@ function rSegs(){const tot=act().reduce((x,s)=>x+ +s.w,0);
  $('#segs').innerHTML=S.segs.map((s,i)=>`<div class="sg ${s.on?'':'off'}" data-i="${i}"><div class="sr"><span class="th" data-a="${s.img?'url':'file'}" style="background:${s.img?`url('${esc(s.img)}') center/cover`:s.c}">${s.img?'':s.ico||'+'}</span><input data-f="t" value="${esc(s.t)}"><input type="color" data-f="c" value="${s.c}"><input type="number" data-f="w" min="0" step="any" value="${s.w}"><small>${s.on&&tot?(s.w/tot*100).toFixed(1)+'%':'—'}</small></div>
  <div class="sr"><button data-a="tog">${s.on?'Activo':'Inactivo'}</button><button data-a="dup" title="Duplicar">⧉</button><button data-a="up">↑</button><button data-a="dn">↓</button><button data-a="url">URL</button><button data-a="file">Subir</button><button data-a="del">✕</button></div></div>`).join('')}
 function rHist(){$('#hist').innerHTML=S.hist.map((h,i)=>`<div class="hi" data-h="${i}"><span class="th" style="background:${h.img?`url('${esc(h.img)}') center/cover`:h.c}">${h.img?'':h.ico}</span><div><b>${esc(h.t)}</b><br><small>${h.p}% · ${h.time}</small></div><button data-a="send" title="Enviar al OBS">📺</button><button data-a="hdel">✕</button></div>`).join('')||'<small>Aún no hay tiradas.</small>'}
+function applyAside(){const c=!!S.asideCollapsed;document.body.classList.toggle('aside-collapsed',c);const b=$('#tglSide');if(b)b.textContent=c?'☰ Panel':'✕ Panel'}
 function theme(){const r=document.documentElement.style;r.setProperty('--pt',S.ptr);r.setProperty('--bg',S.bg);r.setProperty('--bt',S.btn);
- const h=$('#hub');h.style.backgroundImage=S.hub?`url("${S.hub.replace(/"/g,'%22')}")`:'';h.textContent=S.hub?'':'★';$('[data-a=mute]').textContent=S.mute?'🔇 Sonido apagado':'🔊 Sonido activo'}
+ const h=$('#hub');h.style.backgroundImage=S.hub?`url("${S.hub.replace(/"/g,'%22')}")`:'';h.textContent=S.hub?'':'★';$('[data-a=mute]').textContent=S.mute?'🔇 Sonido apagado':'🔊 Sonido activo';applyAside()}
 function ui(){$('#tt').textContent=S.title;$('#e1').textContent=S.e1;$('#e2').textContent=S.e2;$('#chInp').value=S.obs.ch;
  document.querySelectorAll('[data-s]').forEach(i=>{const v=S[i.dataset.s];i.type=='checkbox'?i.checked=!!v:i.value=v});
  document.querySelectorAll('[data-o]').forEach(i=>{const v=S.obs[i.dataset.o];i.type=='checkbox'?i.checked=!!v:i.value=v})}
@@ -191,6 +196,7 @@ function ref(sync){save(!!sync);draw();rSegs();rHist();theme()}
 [['e1','e1'],['tt','title'],['e2','e2']].forEach(([id,k])=>{const e=$('#'+id);e.onblur=()=>{S[k]=e.textContent.trim();save(false)};e.onkeydown=ev=>{if(ev.key=='Enter'){ev.preventDefault();e.blur()}}});
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,row=b.closest('[data-i]'),i=row?+row.dataset.i:-1,s=S.segs[i];
+ if(a=='aside'){S.asideCollapsed=!S.asideCollapsed;applyAside();save(false);return}
  if(a=='spin')return spin();
  if(a=='file')return pickFile(d=>{s.img=d;ref(false)});
  if(a=='hubfile')return pickFile(d=>{S.hub=d;ui();ref(false)});
